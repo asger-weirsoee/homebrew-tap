@@ -4,7 +4,7 @@ Homebrew formulae for my open source tools.
 
 ```sh
 brew tap asger-weirsoee/tap
-brew install ahfail      # "ah ah ah, you didn't say the magic word" on a failed screen unlock
+brew install ahfail      # does not work on macOS yet, see the project page
 ```
 
 | Formula | Project page | Source |

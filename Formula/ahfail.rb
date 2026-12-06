@@ -26,21 +26,14 @@ class Ahfail < Formula
   end
 
   def caveats
-    pam_file = if MacOS.version >= :ventura
-      "/etc/pam.d/screensaverui"
-    else
-      "/etc/pam.d/screensaver"
-    end
     <<~EOS
-      To activate, add this line to #{pam_file} after the existing auth entries
-      (requires sudo — this is a config file entry, not a shell command):
+      ahfail does not work on macOS yet.
 
-        auth optional #{lib}/ahfail/libahfail_pam.so
-
-      To uninstall cleanly, remove that line before running `brew uninstall ahfail`:
-
-        sudo sed -i '' '/ahfail/d' #{pam_file}
-        brew uninstall ahfail
+      The Mac lock screen checks the password in a process that runs as root,
+      and ahfail never starts a graphical program from a root process. Nothing
+      happens on a wrong password, so do not add ahfail to /etc/pam.d.
+      A Mac version is being worked on:
+        https://asger.xn--weirse-fya.dk/en/projects/ahfail
     EOS
   end
 
