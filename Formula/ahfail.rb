@@ -1,44 +1,47 @@
 class Ahfail < Formula
   desc "Plays 'ah ah ah, you didn't say the magic word' on failed screen lock attempts"
   homepage "https://asger.xn--weirse-fya.dk/en/projects/ahfail"
-  url "https://gitea.weircon.dk/agw/gtk-ahfail/archive/v0.10.2.tar.gz"
-  sha256 "12e0a50cbb9634f71b48346839ffdee2c1d9c32cf95adea970632d6824dbe3c8"
+  url "https://gitea.weircon.dk/agw/gtk-ahfail/archive/v0.11.0.tar.gz"
+  sha256 "8281c2fce58ff064558622827c8c8aea3e95cdc57880fe8f8ee3f44f5ebb76ae"
   license "AGPL-3.0-only"
 
-  depends_on "meson" => :build
-  depends_on "ninja" => :build
-  depends_on "rust" => :build
-  depends_on "gtk+3"
-  depends_on "gstreamer"
-  depends_on "gst-plugins-base"
-  depends_on "gst-plugins-good"
   depends_on :macos
 
   def install
-    # Pass libdir so the PAM module has DEFAULT_PATH baked in correctly for
-    # both Intel (/usr/local/lib) and Apple Silicon (/opt/homebrew/lib).
-    system "meson", "setup", "builddir",
-           "--buildtype=release",
-           "-Dlibdir=#{lib}"
-    system "meson", "compile", "-C", "builddir"
-    (lib/"ahfail").install "builddir/libahfail_pam.so"
-    (lib/"ahfail").install "builddir/ahfail-display"
+    system "swiftc", "-O", "macos/ahfail-agent.swift", "-o", "ahfail-agent"
+    libexec.install "ahfail-agent"
+    (pkgshare/"sprites").install Dir["assets/frame__*.png"]
+    (pkgshare/"audio").install "assets/magic-word.mp3"
+  end
+
+  service do
+    run opt_libexec/"ahfail-agent"
+    keep_alive true
+    process_type :interactive
+    log_path var/"log/ahfail.log"
+    error_log_path var/"log/ahfail.log"
   end
 
   def caveats
     <<~EOS
-      ahfail does not work on macOS yet.
+      Start the agent, which runs in the background as you:
+        brew services start ahfail
 
-      The Mac lock screen checks the password in a process that runs as root,
-      and ahfail never starts a graphical program from a root process. Nothing
-      happens on a wrong password, so do not add ahfail to /etc/pam.d.
-      A Mac version is being worked on:
-        https://asger.xn--weirse-fya.dk/en/projects/ahfail
+      It needs an administrator account (only administrators may read the
+      system log). Touch ID failures don't count, only a wrong typed password.
+      Drawing on top of the lock screen uses a private macOS interface, tested
+      on macOS 26; if a later macOS blocks it, the sound still plays.
+
+      Show the effect once without locking:
+        #{opt_libexec}/ahfail-agent --test
+
+      If you added an ahfail line to /etc/pam.d with version 0.10, remove it:
+        sudo sed -i '' '/ahfail/d' /etc/pam.d/screensaver
     EOS
   end
 
   test do
-    assert_predicate lib/"ahfail/libahfail_pam.so", :exist?
-    assert_predicate lib/"ahfail/ahfail-display", :exist?
+    assert_match version.to_s, shell_output("#{libexec}/ahfail-agent --version")
+    assert_predicate pkgshare/"audio/magic-word.mp3", :exist?
   end
 end
